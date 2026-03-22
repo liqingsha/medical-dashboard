@@ -1,0 +1,68 @@
+/* src/style.css */
+:root {
+  /* 默认暗黑模式变量 */
+  --bg-color: #0f172a;
+  --header-bg: rgba(30, 41, 59, 0.8);
+  --card-bg: rgba(30, 41, 59, 0.5);
+  --text-color: #e2e8f0;
+  --border-color: rgba(255, 255, 255, 0.1);
+  --title-color: #60a5fa;
+}
+
+[data-theme='light'] {
+  /* 明亮模式变量 */
+  --bg-color: #f1f5f9;
+  --header-bg: rgba(255, 255, 255, 0.9);
+  --card-bg: rgba(255, 255, 255, 0.8);
+  --text-color: #1e293b;
+  --border-color: rgba(0, 0, 0, 0.1);
+  --title-color: #2563eb;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body, html, #app {
+  width: 100%;
+  height: 100%; /* 👈 必须保证高度 100% */
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  transition: background-color 0.3s, color 0.3s;
+  overflow: hidden;
+}
+
+.dashboard-container {
+  width: 100%;
+  height: 100vh; /* 👈 关键：强制占满全屏高度 */
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+}
+
+/* 之前写的 .header, .main-content, .chart-card 等全部要改用变量 */
+.header {
+  height: 80px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--header-bg);
+  padding: 0 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.main-content {
+  flex: 1; /* 👈 关键：占据剩余空间 */
+  display: flex;
+  gap: 20px;
+}
+
+.chart-card {
+  /* 不要写死 background: #1e293b; */
+  background: var(--card-bg); /* 👈 必须指向变量 */
+  border: 1px solid var(--border-color);
+  transition: all 0.3s ease; /* 让切换时有个丝滑的颜色过渡 */
+}
