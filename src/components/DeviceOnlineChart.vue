@@ -3,10 +3,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue' // 👈 引入 watch
+import { ref, onMounted, watch } from 'vue'
 import * as echarts from 'echarts'
 import { useChartResize } from '../composables/useChartResize'
-import { useMonitorStore } from '../store/monitor' // 👈 引入 store
+import { useMonitorStore } from '../store/monitor'
 
 const chartRef = ref(null)
 const chartInstance = ref(null)
@@ -14,40 +14,67 @@ const store = useMonitorStore()
 
 useChartResize(chartInstance)
 
-// 核心逻辑：监听 store 中的数据变化，实时更新图表
-watch(
-  () => store.deviceStatus, 
-  (newData) => {
-    if (chartInstance.value) {
-      // Echarts 的 setOption 是增量更新的，非常高效
-      chartInstance.value.setOption({
-        series: [{
-          data: newData.map((item, index) => ({
-            ...item,
-            // 保持之前的颜色配置
-            itemStyle: { 
-              color: index === 0 ? '#10b981' : index === 1 ? '#64748b' : '#ef4444' 
-            }
-          }))
-        }]
-      })
-    }
-  }, 
-  { deep: true } // 因为是数组内部值的变化，需要开启深度监听
-)
+const COLORS = ['#10b981', '#64748b', '#ef4444']
+
+watch(() => store.deviceStatus, (newData) => {
+  if (chartInstance.value) {
+    chartInstance.value.setOption({
+      series: [{
+        data: newData.map((item, index) => ({
+          ...item,
+          itemStyle: { color: COLORS[index] }
+        }))
+      }]
+    })
+  }
+}, { deep: true })
 
 onMounted(() => {
   chartInstance.value = echarts.init(chartRef.value)
-  // 初始化渲染
-  const option = {
-    tooltip: { trigger: 'item' },
+  chartInstance.value.setOption({
+    title: {
+      text: '设备运行状态占比',
+      left: 'center',
+      top: 8,
+      textStyle: { color: '#94a3b8', fontSize: 13 }
+    },
+    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+    legend: {
+      orient: 'horizontal',
+      bottom: '2%',
+      textStyle: { color: '#94a3b8', fontSize: 11 },
+      itemWidth: 10,
+      itemHeight: 10,
+      itemGap: 16
+    },
     series: [{
       type: 'pie',
-      radius: ['40%', '70%'],
-      data: store.deviceStatus // 使用 store 的初始值
+      radius: ['45%', '68%'],
+      center: ['50%', '48%'],
+      avoidLabelOverlap: true,
+      label: {
+        show: true,
+        position: 'outside',
+        minMargin: 5,
+        edgeDistance: 10,
+        color: '#cbd5e1',
+        fontSize: 11,
+        formatter: '{b}\n{d}%'
+      },
+      labelLine: {
+        length: 15,
+        length2: 20,
+        lineStyle: { color: '#64748b' }
+      },
+      emphasis: {
+        label: { fontSize: 14, fontWeight: 'bold' }
+      },
+      data: store.deviceStatus.map((item, i) => ({
+        ...item,
+        itemStyle: { color: COLORS[i] }
+      }))
     }]
-  }
-  chartInstance.value.setOption(option)
+  })
 })
 </script>
 

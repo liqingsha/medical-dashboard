@@ -8,22 +8,14 @@ import CentralMapChart from './components/CentralMapChart.vue'
 import AlarmTrendChart from './components/AlarmTrendChart.vue'
 import EnergyBarChart from './components/EnergyBarChart.vue' // 👈 检查
 import DeviceRadarChart from './components/DeviceRadarChart.vue' // 👈 检查
+import WorkshopLog from './components/WorkshopLog.vue'
+import KpiCards from './components/KpiCards.vue'
 
 const store = useMonitorStore()
-const currentTime = ref(new Date().toLocaleString()) // 👈 1. 定义响应式变量
+const currentTime = ref(new Date().toLocaleString())
 let timer = null
 let timeTimer = null
-const isDark = ref(true)
-
-const toggleTheme = () => {
-  isDark.value = !isDark.value
-  const theme = isDark.value ? 'dark' : 'light'
-  document.documentElement.setAttribute('data-theme', theme)
-  console.log('当前主题已切换为:', theme)
-  
-  // 💡 进阶：发送一个全局事件告知子组件，或者直接利用 mitt/pinia
-  // 这里最简单的方法是刷新页面（体验稍差），或者在每个组件里监听这个变化
-}
+let logTimer = null
 
 onMounted(() => {
   // 👈 2. 开启每秒更新的定时器
@@ -35,21 +27,27 @@ onMounted(() => {
     store.updateMockData()
     store.updateLocations()
   }, 3000)
+
+  logTimer = setInterval(() => {
+    store.addWorkshopLog()
+  }, 1500)
 })
 
 onUnmounted(() => {
   clearInterval(timeTimer)
   clearInterval(timer)
+  clearInterval(logTimer)
 })
 </script>
 
 <template>
   <div class="dashboard-container">
     <header class="header">
-      <h1>🏥 医疗设备实时监控中心</h1>
-      <div style="display: flex; align-items: center; gap: 20px;">
-        <button @click="toggleTheme" class="theme-btn">
-          {{ isDark ? '🌞 切换明亮' : '🌙 切换暗黑' }}
+      <h1>全厂核心 OEE 生产指标</h1>
+      <KpiCards :is-dark="store.isDark" />
+      <div class="header-right">
+        <button @click="store.toggleTheme" class="theme-btn">
+          {{ store.isDark ? '🌞 切换明亮' : '🌙 切换暗黑' }}
         </button>
         <div class="time-display">{{ currentTime }}</div>
       </div>
@@ -59,8 +57,8 @@ onUnmounted(() => {
       <div class="side-panel left-panel">
       <!---设备运行状态占比-->
         <div class="chart-card"><DeviceOnlineChart /></div>
-        <!---24小时告警频率趋势-->
-        <div class="chart-card"><AlarmTrendChart /></div>
+        <!---CNC主轴振动频率实时监控-->
+        <div class="chart-card" :class="{ 'alarm-flash': store.cncOverloadAlarm }"><AlarmTrendChart /></div>
       </div>
       
       <div class="center-panel">
@@ -69,13 +67,13 @@ onUnmounted(() => {
       </div>
       
       <div class="side-panel right-panel">
-        <!---各科室高能耗排名-->
+        <!---车间生产达标率-->
         <div class="chart-card">
           <EnergyBarChart /> 
         </div>
-        <!---单体设备多维参数评价-->
+        <!---车间实时动态流水日志-->
         <div class="chart-card">
-          <DeviceRadarChart />
+          <WorkshopLog />
         </div>
       </div>
     </main>
@@ -97,12 +95,10 @@ onUnmounted(() => {
 .header {
   height: 60px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 20px;
   padding: 0 20px;
   margin-bottom: 16px;
-  /* ❌ 删掉 rgba(30, 41, 59, 0.7) */
-  /* ✅ 使用变量 */
   background: var(--header-bg);
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -111,11 +107,20 @@ onUnmounted(() => {
 }
 
 .header h1 {
-  font-size: 24px;
+  flex: 0 0 220px;
+  font-size: 22px;
   margin: 0;
+  white-space: nowrap;
   background: linear-gradient(to right, #60a5fa, #c084fc);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+}
+
+.header-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 20px;
 }
 
 .time-display {
@@ -168,5 +173,18 @@ onUnmounted(() => {
   border-radius: 4px;
   color: white;
   cursor: pointer;
+}
+.alarm-flash {
+  animation: card-alarm-pulse 0.6s ease-in-out infinite alternate;
+}
+@keyframes card-alarm-pulse {
+  from {
+    border-color: var(--border-color);
+    box-shadow: none;
+  }
+  to {
+    border-color: rgba(239, 68, 68, 0.55);
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.25);
+  }
 }
 </style>
